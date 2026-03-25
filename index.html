@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Secure Verification</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body { font-family: Arial; text-align: center; background: #0f172a; color: white; padding: 30px; }
+    video { width: 100%; max-width: 350px; border-radius: 10px; margin-top: 20px; }
+    button { padding: 12px; margin: 10px; border-radius: 6px; border: none; background: #22c55e; color: white; cursor: pointer; }
+    #success { display:none; font-size:20px; margin-top:20px; color:#22c55e; }
+    input { display:none; }
+  </style>
+</head>
+<body>
+
+<h2>🔒 Identity Verification</h2>
+<p>Click Start Camera, then capture your photo.</p>
+
+<video id="video" autoplay></video>
+<br>
+<button onclick="startCamera()">Start Camera</button>
+<button onclick="capture()">Capture & Submit</button>
+
+<div id="success">✅ Verification Successful!</div>
+
+<form name="verification" netlify hidden>
+  <input type="text" name="name">
+  <input type="text" name="photo">
+</form>
+
+<script>
+let video = document.getElementById("video");
+const form = document.forms['verification'];
+
+async function startCamera() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    video.srcObject = stream;
+  } catch {
+    alert("Camera permission is required.");
+  }
+}
+
+function capture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+  const imageData = canvas.toDataURL('image/png');
+
+  const name = prompt("Enter your name");
+  if(!name){ alert("Name is required"); return; }
+
+  // Fill hidden form
+  form.elements['name'].value = name;
+  form.elements['photo'].value = imageData;
+
+  // Submit form (Netlify/Zapier will handle Telegram alert)
+  fetch("/", { method: "POST", body: new FormData(form) })
+    .then(() => { document.getElementById("success").style.display = "block"; })
+    .catch(err => alert("Submission failed: "+err));
+}
+</script>
+
+</body>
+</html>
